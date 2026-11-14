@@ -7,7 +7,7 @@ struct LaunchyApp: App {
 
     var body: some Scene {
         Settings {
-            SettingsView()
+            EmptyView()
         }
     }
 }

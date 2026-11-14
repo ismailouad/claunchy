@@ -32,4 +32,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         NSApp.activate()
         win.makeKeyAndOrderFront(nil)
     }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closing = notification.object as? NSWindow, closing === window else { return }
+        closing.delegate = nil
+        closing.contentViewController = nil
+        window = nil
+    }
 }

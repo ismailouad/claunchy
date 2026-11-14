@@ -18,6 +18,7 @@ final class WheelWindowController {
     private var dismissObserver: NSObjectProtocol?
     private var resignKeyObserver: NSObjectProtocol?
     private var globalMouseObserver: Any?
+    private var idleCleanupWorkItem: DispatchWorkItem?
 
     var onOpenSettingsRequested: (() -> Void)?
 
@@ -46,6 +47,9 @@ final class WheelWindowController {
     }
 
     func show() {
+        idleCleanupWorkItem?.cancel()
+        idleCleanupWorkItem = nil
+
         runningMonitor.refresh()
         previousFrontmostApp = NSWorkspace.shared.frontmostApplication
         if previousFrontmostApp?.processIdentifier == ProcessInfo.processInfo.processIdentifier {
@@ -114,6 +118,23 @@ final class WheelWindowController {
         }
         previousFrontmostApp = nil
         shownAt = nil
+        scheduleIdleCleanup()
+    }
+
+    private func scheduleIdleCleanup() {
+        idleCleanupWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, !(self.panel?.isVisible ?? false) else { return }
+            if let resignKeyObserver = self.resignKeyObserver {
+                NotificationCenter.default.removeObserver(resignKeyObserver)
+                self.resignKeyObserver = nil
+            }
+            self.panel?.contentView = nil
+            self.panel = nil
+            self.hostingView = nil
+        }
+        idleCleanupWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15.0, execute: work)
     }
 
     func handleModifierReleased() {

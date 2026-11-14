@@ -99,4 +99,16 @@ struct LaunchyTests {
         #expect(def.hasModifier)
         #expect(def.carbonModifiers != 0)
     }
+
+    @Test
+    func iconLoaderDownsamplesToSingleCompactRepresentation() {
+        let icon = IconLoader.shared.icon(for: "/System/Library/CoreServices/Finder.app", size: 64)
+        #expect(icon.size.width == 64)
+        #expect(icon.size.height == 64)
+        #expect(icon.representations.count == 1)
+        if let rep = icon.representations.first {
+            #expect(rep.pixelsWide <= 128)
+            #expect(rep.pixelsHigh <= 128)
+        }
+    }
 }

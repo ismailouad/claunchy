@@ -120,20 +120,36 @@ struct WheelView: View {
         44
     }
 
-    private var preferredAppearance: NSAppearance? {
-        switch store.settings.theme {
-        case .system: return nil
-        case .dark: return NSAppearance(named: .darkAqua)
-        case .light: return NSAppearance(named: .aqua)
-        }
-    }
-
     private var colorSchemeOverride: ColorScheme? {
         switch store.settings.theme {
         case .system: return nil
         case .dark: return .dark
         case .light: return .light
         }
+    }
+
+    private var outerGlassRimGradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color.white.opacity(0.70),
+                Color.white.opacity(0.16),
+                Color.white.opacity(0.42)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    private var innerGlassRimGradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color.white.opacity(0.32),
+                Color.white.opacity(0.12),
+                Color.white.opacity(0.54)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
     }
 
     var body: some View {
@@ -143,14 +159,14 @@ struct WheelView: View {
                 Circle()
                     .fill(Color.black.opacity(0.001))
                     .frame(width: wheelDiameter, height: wheelDiameter)
-                    .shadow(color: .black.opacity(0.32), radius: 22, x: 0, y: 10)
+                    .shadow(color: .black.opacity(0.26), radius: 22, x: 0, y: 10)
 
-                // Frosted Glass Donut Backdrop
-                VisualEffectView(
-                    material: .hudWindow,
-                    blendingMode: .behindWindow,
-                    state: .active,
-                    appearance: preferredAppearance
+                // Native Liquid Glass Donut Backdrop
+                GlassBackdropView(
+                    cornerRadius: outerRadius,
+                    theme: store.settings.theme,
+                    clearStyle: true,
+                    interactive: true
                 )
                 .frame(width: wheelDiameter, height: wheelDiameter)
                 .mask(
@@ -158,16 +174,34 @@ struct WheelView: View {
                         .fill(style: FillStyle(eoFill: true))
                 )
 
-                // Subtle ring rim & inner cutout rim
+                // Subtle optical refractive sheen across the glass ring
+                DonutMaskShape(innerRadius: innerRadius, outerRadius: outerRadius)
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.20),
+                                Color.white.opacity(0.03),
+                                Color.clear,
+                                Color.white.opacity(0.08)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        style: FillStyle(eoFill: true)
+                    )
+                    .frame(width: wheelDiameter, height: wheelDiameter)
+                    .allowsHitTesting(false)
+
+                // Specular beveled outer & inner glass rims
                 Circle()
-                    .strokeBorder(Color.white.opacity(0.24), lineWidth: 1)
+                    .strokeBorder(outerGlassRimGradient, lineWidth: 1.25)
                     .frame(width: wheelDiameter, height: wheelDiameter)
 
                 Circle()
-                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                    .strokeBorder(innerGlassRimGradient, lineWidth: 1.0)
                     .frame(width: innerRadius * 2, height: innerRadius * 2)
 
-                // Highlighted Active Wedge Sector
+                // Highlighted Active Glass Wedge Sector
                 if let idx = viewModel.selectedIndex, items.indices.contains(idx) {
                     let span = WheelGeometry.sectorSpan(count: items.count)
                     let centerAngle = WheelGeometry.clockAngle(forIndex: idx, count: items.count)
@@ -176,7 +210,7 @@ struct WheelView: View {
 
                     if items.count == 1 {
                         DonutMaskShape(innerRadius: innerRadius + 2, outerRadius: outerRadius - 2)
-                            .fill(Color.accentColor.opacity(0.28), style: FillStyle(eoFill: true))
+                            .fill(Color.white.opacity(0.20), style: FillStyle(eoFill: true))
                             .frame(width: wheelDiameter, height: wheelDiameter)
                     } else {
                         WedgeSectorShape(
@@ -188,8 +222,8 @@ struct WheelView: View {
                         .fill(
                             RadialGradient(
                                 colors: [
-                                    Color.accentColor.opacity(0.18),
-                                    Color.accentColor.opacity(0.36)
+                                    Color.white.opacity(0.18),
+                                    Color.accentColor.opacity(0.24)
                                 ],
                                 center: .center,
                                 startRadius: innerRadius,
@@ -203,7 +237,7 @@ struct WheelView: View {
                                 startClockRadians: startAngle,
                                 endClockRadians: endAngle
                             )
-                            .stroke(Color.white.opacity(0.35), lineWidth: 1)
+                            .stroke(Color.white.opacity(0.55), lineWidth: 1.1)
                         )
                         .frame(width: wheelDiameter, height: wheelDiameter)
                         .animation(.easeOut(duration: 0.12), value: idx)
@@ -271,19 +305,24 @@ struct WheelView: View {
 
     @ViewBuilder
     private var centerHubView: some View {
+        let hubDiameter = max(24, innerRadius * 0.64)
         ZStack {
-            Circle()
-                .fill(.ultraThinMaterial)
-                .frame(width: max(22, innerRadius * 0.62), height: max(22, innerRadius * 0.62))
-                .overlay(
-                    Circle()
-                        .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
-                )
-                .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
+            GlassBackdropView(
+                cornerRadius: hubDiameter / 2.0,
+                theme: store.settings.theme,
+                clearStyle: true
+            )
+            .frame(width: hubDiameter, height: hubDiameter)
+            .clipShape(Circle())
+            .overlay(
+                Circle()
+                    .strokeBorder(innerGlassRimGradient, lineWidth: 1.0)
+            )
+            .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
 
             if let idx = viewModel.selectedIndex, items.indices.contains(idx) {
                 let item = items[idx]
-                Image(nsImage: IconLoader.shared.icon(for: item.path, size: 64))
+                Image(nsImage: IconLoader.shared.icon(for: item.path, size: 48))
                     .resizable()
                     .interpolation(.high)
                     .frame(
@@ -332,7 +371,7 @@ struct WheelView: View {
         let isRunning = runningMonitor.isRunning(item)
 
         ZStack {
-            Image(nsImage: IconLoader.shared.icon(for: item.path, size: 128))
+            Image(nsImage: IconLoader.shared.icon(for: item.path, size: 64))
                 .resizable()
                 .interpolation(.high)
                 .frame(width: iconDimension, height: iconDimension)
@@ -427,9 +466,16 @@ struct WheelView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.8))
-            .shadow(color: .black.opacity(0.22), radius: 8, y: 3)
+            .background(
+                GlassBackdropView(
+                    cornerRadius: 16,
+                    theme: store.settings.theme,
+                    clearStyle: true
+                )
+                .clipShape(Capsule())
+            )
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.42), lineWidth: 0.9))
+            .shadow(color: .black.opacity(0.20), radius: 8, y: 3)
             .transition(.opacity.combined(with: .scale(scale: 0.94)))
         } else if let banner = viewModel.modeBannerText {
             Text(banner)
@@ -437,8 +483,15 @@ struct WheelView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.6))
+                .background(
+                    GlassBackdropView(
+                        cornerRadius: 12,
+                        theme: store.settings.theme,
+                        clearStyle: true
+                    )
+                    .clipShape(Capsule())
+                )
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 0.7))
         } else {
             HStack(spacing: 6) {
                 Text(activeMode.shortLabel)
@@ -453,7 +506,15 @@ struct WheelView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
-            .background(.ultraThinMaterial.opacity(0.7), in: Capsule())
+            .background(
+                GlassBackdropView(
+                    cornerRadius: 12,
+                    theme: store.settings.theme,
+                    clearStyle: true
+                )
+                .clipShape(Capsule())
+            )
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.26), lineWidth: 0.6))
         }
     }
 }

@@ -137,21 +137,29 @@ struct WheelSettingsView: View {
 
         VStack(spacing: 10) {
             ZStack {
-                Circle()
-                    .fill(.thinMaterial)
-                    .frame(width: previewSize, height: previewSize)
-                    .mask(
-                        DonutMaskShape(innerRadius: innerR, outerRadius: outerR)
-                            .fill(style: FillStyle(eoFill: true))
-                    )
-                    .overlay(
-                        Circle()
-                            .strokeBorder(
-                                isDropTargeted ? Color.accentColor : Color.primary.opacity(0.14),
-                                lineWidth: isDropTargeted ? 2.5 : 1
-                            )
-                    )
-                    .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+                GlassBackdropView(
+                    cornerRadius: outerR,
+                    theme: store.settings.theme,
+                    clearStyle: true
+                )
+                .frame(width: previewSize, height: previewSize)
+                .mask(
+                    DonutMaskShape(innerRadius: innerR, outerRadius: outerR)
+                        .fill(style: FillStyle(eoFill: true))
+                )
+                .overlay(
+                    Circle()
+                        .strokeBorder(
+                            isDropTargeted ? Color.accentColor : Color.white.opacity(0.45),
+                            lineWidth: isDropTargeted ? 2.5 : 1.1
+                        )
+                )
+                .overlay(
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.28), lineWidth: 0.9)
+                        .frame(width: innerR * 2, height: innerR * 2)
+                )
+                .shadow(color: .black.opacity(0.14), radius: 12, y: 4)
 
                 // Center Add / Info Button
                 if store.settings.displayMode == .userDefined {
@@ -240,7 +248,7 @@ struct WheelSettingsView: View {
             }
         } label: {
             ZStack(alignment: .bottomTrailing) {
-                Image(nsImage: IconLoader.shared.icon(for: item.path, size: 64))
+                Image(nsImage: IconLoader.shared.icon(for: item.path, size: 48))
                     .resizable()
                     .interpolation(.high)
                     .frame(width: 36, height: 36)
@@ -362,7 +370,7 @@ private struct ItemInspectorPopover: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(nsImage: IconLoader.shared.icon(for: draft.path, size: 128))
+            Image(nsImage: IconLoader.shared.icon(for: draft.path, size: 56))
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 56, height: 56)
